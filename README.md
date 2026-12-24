@@ -15,13 +15,13 @@ uv sync
 ```
 ## Usage
 
-'uv run cs-major-sim'
+`uv run cs-major-sim`
 
 ## Development
 
 Pytest:
-'uv run pytest'
+`uv run pytest`
 
 Ruff:
-'uv run ruff check'
-'uv run ruff format --check'
+`uv run ruff check`
+`uv run ruff format --check`
