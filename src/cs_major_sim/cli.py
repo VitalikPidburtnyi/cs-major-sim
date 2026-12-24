@@ -1,10 +1,11 @@
 """
 Command-line interface program simulating PGL Major Singapore 2026.
 """
-from cs_major_sim.models import Team, Match, Round, Base, Swiss, Playoffs
-from cs_major_sim.brackets import rank_qualified_teams, generate_next_round
+
+from cs_major_sim.brackets import generate_next_round, rank_qualified_teams
 from cs_major_sim.data import STAGE_1_INVITES, STAGE_2_INVITES, STAGE_3_INVITES
 from cs_major_sim.errors import RoundError
+from cs_major_sim.models import Base, Match, Playoffs, Round, Swiss, Team
 
 STAGE_NAME_DICT = {0: "Stage 1", 1: "Stage 2", 2: "Stage 3", 3: "Playoffs"}
 PLAYOFF_ROUND_NAME_DICT = {1: "Quarterfinals.", 2: "Semifinals.", 3: "Grand Final."}
@@ -12,19 +13,38 @@ PLAYOFF_ROUND_NAME_DICT = {1: "Quarterfinals.", 2: "Semifinals.", 3: "Grand Fina
 MAX_ROUNDS_DICT = {0: 5, 1: 5, 2: 5, 3: 3}
 CHAMPION_LOCATION = (4, 0)
 
-BIG_BANNER = "="*45
-SMALL_BANNER = "="*12
+BIG_BANNER = "=" * 45
+SMALL_BANNER = "=" * 12
 
-def print_round_info(cur_stage: Base, cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> None:
 
-    prior_rounds = cur_stage.rounds[:cur_round.round_number-1]
-    team_wins_dict: dict[Team, int] = {t: sum(t == m.winner for r in prior_rounds for m in r.matches) for t in cur_round.teams}
-    team_losses_dict: dict[Team, int] = {t: sum(t == m.loser for r in prior_rounds for m in r.matches) for t in cur_round.teams}
+def print_round_info(
+    cur_stage: Base,
+    cur_round: Round,
+    location: tuple[int, int],
+    picks: dict[tuple[int, int, int], int],
+) -> None:
 
-    pools: set[tuple[int, int]] = {(team_wins_dict[t], team_losses_dict[t]) for t in cur_round.teams}
-    pool_matches: dict[tuple[int, int], list[tuple[int, Match]]] = {pool: [(i, m) for i, m in enumerate(cur_round.matches)
-        if (team_wins_dict[m.teams[0]], team_losses_dict[m.teams[0]]) == pool]
-        for pool in pools}
+    prior_rounds = cur_stage.rounds[: cur_round.round_number - 1]
+    team_wins_dict: dict[Team, int] = {
+        t: sum(t == m.winner for r in prior_rounds for m in r.matches)
+        for t in cur_round.teams
+    }
+    team_losses_dict: dict[Team, int] = {
+        t: sum(t == m.loser for r in prior_rounds for m in r.matches)
+        for t in cur_round.teams
+    }
+
+    pools: set[tuple[int, int]] = {
+        (team_wins_dict[t], team_losses_dict[t]) for t in cur_round.teams
+    }
+    pool_matches: dict[tuple[int, int], list[tuple[int, Match]]] = {
+        pool: [
+            (i, m)
+            for i, m in enumerate(cur_round.matches)
+            if (team_wins_dict[m.teams[0]], team_losses_dict[m.teams[0]]) == pool
+        ]
+        for pool in pools
+    }
 
     if isinstance(cur_stage, Swiss):
         round_str = f"Round {cur_round.round_number}."
@@ -36,7 +56,7 @@ def print_round_info(cur_stage: Base, cur_round: Round, location: tuple[int, int
         raise TypeError(f"Unsupported stage type: {type(cur_stage).__name__}")
 
     print(f"\n{BIG_BANNER}\nPGL Major Singapore 2026.\n{cur_stage.name}. {round_str}")
-    for (wins, losses) in sorted(pools, reverse=True):
+    for wins, losses in sorted(pools, reverse=True):
         if isinstance(cur_stage, Swiss):
             print(f"\n{SMALL_BANNER} {wins} wins / {losses} losses {SMALL_BANNER}")
 
@@ -45,11 +65,13 @@ def print_round_info(cur_stage: Base, cur_round: Round, location: tuple[int, int
             pick_key = picks.get((location[0], location[1], i))
             if pick_key is not None:
                 winner_str = f" MATCH WINNER: {m.teams[pick_key].name}."
-            print(f"Match {i+1}: {m}{winner_str}")
+            print(f"Match {i + 1}: {m}{winner_str}")
     print(f"{BIG_BANNER}\n")
 
 
-def set_first_time(cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> bool:
+def set_first_time(
+    cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+) -> bool:
     winner_changed = False
     for key in range(len(cur_round.matches)):
         if picks.get((location[0], location[1], key)) is None:
@@ -58,11 +80,18 @@ def set_first_time(cur_round: Round, location: tuple[int, int], picks: dict[tupl
     return winner_changed
 
 
-def change_winner(cur_stage: Base, cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> str:
-    prompt = ("Type 'next' if you want to move to the next round;\n"
-    "'back' if you want to move to the previous round;\n"
-    "'change' if you want to change a match winner in this round;\n"
-    "'quit' if you want to quit the major simulation. >> ")
+def change_winner(
+    cur_stage: Base,
+    cur_round: Round,
+    location: tuple[int, int],
+    picks: dict[tuple[int, int, int], int],
+) -> str:
+    prompt = (
+        "Type 'next' if you want to move to the next round;\n"
+        "'back' if you want to move to the previous round;\n"
+        "'change' if you want to change a match winner in this round;\n"
+        "'quit' if you want to quit the major simulation. >> "
+    )
 
     while True:
         user_input = input(prompt).strip().lower()
@@ -74,10 +103,19 @@ def change_winner(cur_stage: Base, cur_round: Round, location: tuple[int, int], 
 
         while True:
             try:
-                key = int(input("Choose a match number to select a different winner. >> ").strip()) - 1
+                key = (
+                    int(
+                        input(
+                            "Choose a match number to select a different winner. >> "
+                        ).strip()
+                    )
+                    - 1
+                )
                 if key in range(len(cur_round.matches)):
                     break
-                print(f"Invalid input. Choose a number between 1 and {len(cur_round.matches)}.")
+                print(
+                    f"Invalid input. Choose a number between 1 and {len(cur_round.matches)}."
+                )
             except ValueError:
                 print("Invalid input. Enter a valid integer.")
 
@@ -90,10 +128,17 @@ def change_winner(cur_stage: Base, cur_round: Round, location: tuple[int, int], 
     return user_input
 
 
-def _select_winner(key: int, cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> bool:
-    prompt = (f"Choose a winner of match {key+1}: {cur_round.matches[key]} "
-    f"Select 1 for {cur_round.matches[key].teams[0].name}, "
-    f"2 for {cur_round.matches[key].teams[1].name}. >> ")
+def _select_winner(
+    key: int,
+    cur_round: Round,
+    location: tuple[int, int],
+    picks: dict[tuple[int, int, int], int],
+) -> bool:
+    prompt = (
+        f"Choose a winner of match {key + 1}: {cur_round.matches[key]} "
+        f"Select 1 for {cur_round.matches[key].teams[0].name}, "
+        f"2 for {cur_round.matches[key].teams[1].name}. >> "
+    )
 
     while True:
         try:
@@ -111,7 +156,11 @@ def _select_winner(key: int, cur_round: Round, location: tuple[int, int], picks:
     return winner_changed
 
 
-def _build_stages(location: tuple[int, int], picks: dict[tuple[int, int, int], int], include_last_round: bool) -> list[Base]:
+def _build_stages(
+    location: tuple[int, int],
+    picks: dict[tuple[int, int, int], int],
+    include_last_round: bool,
+) -> list[Base]:
     cur_stage: Base | None = None
     cur_stages: list[Base] = []
 
@@ -120,13 +169,21 @@ def _build_stages(location: tuple[int, int], picks: dict[tuple[int, int, int], i
             cur_stage = Swiss(STAGE_NAME_DICT[stage_num], STAGE_1_INVITES)
         elif stage_num == 1:
             assert isinstance(cur_stage, Swiss)
-            cur_stage = Swiss(STAGE_NAME_DICT[stage_num], STAGE_2_INVITES + rank_qualified_teams(cur_stage))
+            cur_stage = Swiss(
+                STAGE_NAME_DICT[stage_num],
+                STAGE_2_INVITES + rank_qualified_teams(cur_stage),
+            )
         elif stage_num == 2:
             assert isinstance(cur_stage, Swiss)
-            cur_stage = Swiss(STAGE_NAME_DICT[stage_num], STAGE_3_INVITES + rank_qualified_teams(cur_stage))
+            cur_stage = Swiss(
+                STAGE_NAME_DICT[stage_num],
+                STAGE_3_INVITES + rank_qualified_teams(cur_stage),
+            )
         elif stage_num == 3:
             assert isinstance(cur_stage, Swiss)
-            cur_stage = Playoffs(STAGE_NAME_DICT[stage_num], rank_qualified_teams(cur_stage))
+            cur_stage = Playoffs(
+                STAGE_NAME_DICT[stage_num], rank_qualified_teams(cur_stage)
+            )
         else:
             raise ValueError("Stage number is invalid.")
 
@@ -151,7 +208,9 @@ def _build_stages(location: tuple[int, int], picks: dict[tuple[int, int, int], i
     return cur_stages
 
 
-def build_ongoing_stage(location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> Base:
+def build_ongoing_stage(
+    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+) -> Base:
     return _build_stages(location, picks, False)[-1]
 
 
@@ -161,7 +220,9 @@ def build_ongoing_round(cur_stage: Base) -> Round:
     return cur_round
 
 
-def build_partial_tournament(location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> list[Base]:
+def build_partial_tournament(
+    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+) -> list[Base]:
     return _build_stages(location, picks, True)
 
 
@@ -183,12 +244,24 @@ def prev_location(location: tuple[int, int]) -> tuple[int, int]:
     return location
 
 
-def champion_announcement(location: tuple[int, int], picks: dict[tuple[int, int, int], int]) -> str:
-    major_winner = build_partial_tournament(location, picks)[-1].rounds[-1].matches[0].winner
+def champion_announcement(
+    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+) -> str:
+    major_winner = (
+        build_partial_tournament(location, picks)[-1].rounds[-1].matches[0].winner
+    )
     assert major_winner is not None
 
-    print(f"\n{BIG_BANNER}\nPGL Major Singapore 2026 champion is {major_winner.name}!\n{BIG_BANNER}\n")
-    user_input = input("The tournament is over. Enter 'back' to go to the previous round, or 'quit' to exit. >> ").strip().lower()
+    print(
+        f"\n{BIG_BANNER}\nPGL Major Singapore 2026 champion is {major_winner.name}!\n{BIG_BANNER}\n"
+    )
+    user_input = (
+        input(
+            "The tournament is over. Enter 'back' to go to the previous round, or 'quit' to exit. >> "
+        )
+        .strip()
+        .lower()
+    )
     while user_input not in ("back", "quit"):
         user_input = input("Invalid input. Enter 'back' or 'quit'. >> ").strip().lower()
 

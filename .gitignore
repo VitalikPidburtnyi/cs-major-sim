@@ -11,3 +11,7 @@ wheels/
 
 # IDE settings
 .idea/
+
+# Cache files
+.pytest_cache/
+.ruff_cache/

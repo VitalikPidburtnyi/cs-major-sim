@@ -16,7 +16,7 @@ STAGE_1_INVITES = [
     Team("GOSH", "GOSH", 29),
     Team("FlyQuest", "FLY", 30),
     Team("Chinggis Warriors", "CW", 31),
-    Team("Lynn Vision Gaming", "LVG", 32)
+    Team("Lynn Vision Gaming", "LVG", 32),
 ]
 
 STAGE_2_INVITES = [
@@ -27,7 +27,7 @@ STAGE_2_INVITES = [
     Team("Natus Vincere", "NAVI", 13),
     Team("Astralis", "AST", 14),
     Team("The MongolZ", "MGLZ", 15),
-    Team("MIBR", "MIBR", 16)
+    Team("MIBR", "MIBR", 16),
 ]
 
 STAGE_3_INVITES = [
@@ -38,5 +38,5 @@ STAGE_3_INVITES = [
     Team("Team Spirit", "SPIR", 5),
     Team("BB Team", "BB", 6),
     Team("Team Falcons", "FLC", 7),
-    Team("Legacy", "LGC", 8)
+    Team("Legacy", "LGC", 8),
 ]

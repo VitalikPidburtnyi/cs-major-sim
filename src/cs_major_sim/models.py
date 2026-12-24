@@ -1,10 +1,13 @@
 """
 Conceptual models for Team, Match, Round, Base, Swiss, Playoffs for the CS major.
 """
-from cs_major_sim.errors import TeamError, MatchError, RoundError
-from dataclasses import dataclass, field
-from collections.abc import Sequence
+
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from cs_major_sim.errors import MatchError, RoundError, TeamError
+
 
 @dataclass(frozen=True)
 class Team:
@@ -15,14 +18,17 @@ class Team:
         tag: team's tag based on its name.
         id: team's unique id.
     """
+
     name: str = field(compare=False)
     tag: str = field(compare=False)
     id: int
+
 
 class Match:
     """
     Class Match represents a single Match in the competition.
     """
+
     def __init__(self, match_format: str, teams: Sequence[Team]) -> None:
         """
         Initializes and validates input values.
@@ -110,13 +116,11 @@ class Match:
         return self._match_format
 
 
-
-
-
 class Round:
     """
     Class Round represents a single Round in the competition.
     """
+
     def __init__(self, round_number: int, matches: Sequence[Match]) -> None:
         """
         Initializes and validates input values.
@@ -187,13 +191,11 @@ class Round:
         return self._round_number
 
 
-
-
-
 class Base(ABC):
     """
     Class Base represents a single base of the Stage/Playoffs in the competition.
     """
+
     def __init__(self, name: str, teams: Sequence[Team]) -> None:
         """
         Initializes and validates input values.
@@ -210,7 +212,9 @@ class Base(ABC):
         self._teams = list(teams)
         self._check_team_count()
 
-        self._initial_seeds: dict[Team, int] = {team: rank for (rank, team) in enumerate(teams, start=1)}
+        self._initial_seeds: dict[Team, int] = {
+            team: rank for (rank, team) in enumerate(teams, start=1)
+        }
         self._rounds: list[Round] = []
         self._name = name
 
@@ -308,11 +312,7 @@ class Base(ABC):
             raise TeamError("This team is not present in this stage.")
 
     @abstractmethod
-    def _check_team_count(self) -> None:
-        ...
-
-
-
+    def _check_team_count(self) -> None: ...
 
 
 class Swiss(Base):
@@ -331,7 +331,11 @@ class Swiss(Base):
         """
         :return: all active teams in the current stage right now.
         """
-        return {team for team in self.teams if self.team_wins(team) < 3 and self.team_losses(team) < 3}
+        return {
+            team
+            for team in self.teams
+            if self.team_wins(team) < 3 and self.team_losses(team) < 3
+        }
 
     @property
     def qualified_teams(self) -> set[Team]:
@@ -355,22 +359,22 @@ class Swiss(Base):
             TeamError: if this team is not present in this stage.
         """
         self._check_team(team)
-        return {match.teams[0] if team == match.teams[1] else match.teams[1]
-                for match in self._all_matches()
-                if match.has_team(team) and match.is_finished()}
+        return {
+            match.teams[0] if team == match.teams[1] else match.teams[1]
+            for match in self._all_matches()
+            if match.has_team(team) and match.is_finished()
+        }
 
     def _check_team_count(self) -> None:
         if len(self.teams) != 16:
             raise TeamError("This stage must receive exactly 16 teams.")
 
 
-
-
-
 class Playoffs(Base):
     """
     Class Playoffs represents the Playoffs in the competition.
     """
+
     def is_finished(self) -> bool:
         """
         :return: boolean value indicating whether the current stage is finished.
