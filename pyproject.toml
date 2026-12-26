@@ -10,7 +10,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.scripts]
-cs-major-sim = "cs_major_sim:main"
+cs-major-sim = "cs_major_sim.cli:run_cli"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

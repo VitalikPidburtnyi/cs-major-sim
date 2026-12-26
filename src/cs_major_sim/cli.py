@@ -268,33 +268,37 @@ def champion_announcement(
 
 
 def run_cli() -> None:
-    location: tuple[int, int] = (0, 0)
-    picks: dict[MatchKey, Team] = {}
+    try:
 
-    while True:
-        if location == CHAMPION_LOCATION:
-            location = prev_location(location)
+        location: tuple[int, int] = (0, 0)
+        picks: dict[MatchKey, Team] = {}
 
-            further_action = champion_announcement(location, picks)
-            if further_action == "quit":
+        while True:
+            if location == CHAMPION_LOCATION:
+                location = prev_location(location)
+
+                further_action = champion_announcement(location, picks)
+                if further_action == "quit":
+                    break
+
+            cur_stage = build_ongoing_stage(location, picks)
+            cur_round = build_ongoing_round(cur_stage)
+
+            print_round_info(cur_stage, cur_round, location, picks)
+            if set_first_time(cur_round, location, picks):
+                print_round_info(cur_stage, cur_round, location, picks)
+
+            further_action = change_winner(cur_stage, cur_round, location, picks)
+
+            if further_action == "next":
+                location = next_location(location)
+            elif further_action == "back":
+                location = prev_location(location)
+            else:
                 break
 
-        cur_stage = build_ongoing_stage(location, picks)
-        cur_round = build_ongoing_round(cur_stage)
-
-        print_round_info(cur_stage, cur_round, location, picks)
-        if set_first_time(cur_round, location, picks):
-            print_round_info(cur_stage, cur_round, location, picks)
-
-        further_action = change_winner(cur_stage, cur_round, location, picks)
-
-        if further_action == "next":
-            location = next_location(location)
-        elif further_action == "back":
-            location = prev_location(location)
-        else:
-            break
-
+    except (KeyboardInterrupt, EOFError):
+        print("\nExiting the program...\n")
 
 if __name__ == "__main__":
     run_cli()
