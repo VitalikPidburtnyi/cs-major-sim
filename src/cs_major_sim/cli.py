@@ -148,9 +148,7 @@ def _select_winner(
         except ValueError:
             print("\nInvalid input. Enter a valid integer.")
 
-    picks[(*location, frozenset(cur_match.teams))] = cur_match.teams[
-        pick - 1
-    ]
+    picks[(*location, frozenset(cur_match.teams))] = cur_match.teams[pick - 1]
 
 
 def _build_stages(
@@ -269,7 +267,6 @@ def champion_announcement(
 
 def run_cli() -> None:
     try:
-
         location: tuple[int, int] = (0, 0)
         picks: dict[MatchKey, Team] = {}
 
@@ -297,8 +294,9 @@ def run_cli() -> None:
             else:
                 break
 
-    except (KeyboardInterrupt, EOFError):
+    except KeyboardInterrupt, EOFError:
         print("\nExiting the program...\n")
+
 
 if __name__ == "__main__":
     run_cli()
