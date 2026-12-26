@@ -16,12 +16,14 @@ CHAMPION_LOCATION = (4, 0)
 BIG_BANNER = "=" * 45
 SMALL_BANNER = "=" * 12
 
+type MatchKey = tuple[int, int, frozenset[Team]]
+
 
 def print_round_info(
     cur_stage: Base,
     cur_round: Round,
     location: tuple[int, int],
-    picks: dict[tuple[int, int, int], int],
+    picks: dict[MatchKey, Team],
 ) -> None:
 
     prior_rounds = cur_stage.rounds[: cur_round.round_number - 1]
@@ -62,20 +64,21 @@ def print_round_info(
 
         for i, m in pool_matches[(wins, losses)]:
             winner_str = ""
-            pick_key = picks.get((location[0], location[1], i))
-            if pick_key is not None:
-                winner_str = f" MATCH WINNER: {m.teams[pick_key].name}."
+            key = (*location, frozenset(m.teams))
+            if key in picks:
+                winner_str = f" MATCH WINNER: {picks[key].name}."
             print(f"Match {i + 1}: {m}{winner_str}")
     print(f"{BIG_BANNER}\n")
 
 
 def set_first_time(
-    cur_round: Round, location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+    cur_round: Round, location: tuple[int, int], picks: dict[MatchKey, Team]
 ) -> bool:
     winner_changed = False
-    for key in range(len(cur_round.matches)):
-        if picks.get((location[0], location[1], key)) is None:
-            _select_winner(key, cur_round, location, picks)
+    for m in cur_round.matches:
+        key = (*location, frozenset(m.teams))
+        if key not in picks:
+            _select_winner(m, location, picks)
             winner_changed = True
     return winner_changed
 
@@ -84,7 +87,7 @@ def change_winner(
     cur_stage: Base,
     cur_round: Round,
     location: tuple[int, int],
-    picks: dict[tuple[int, int, int], int],
+    picks: dict[MatchKey, Team],
 ) -> str:
     prompt = (
         "Type 'next' if you want to move to the next round;\n"
@@ -98,7 +101,7 @@ def change_winner(
         if user_input in ("next", "back", "quit"):
             break
         elif user_input != "change":
-            print("Invalid input. Enter 'next', 'back', 'change' or 'quit'.")
+            print("\nInvalid input. Enter 'next', 'back', 'change' or 'quit'.")
             continue
 
         while True:
@@ -114,30 +117,25 @@ def change_winner(
                 if key in range(len(cur_round.matches)):
                     break
                 print(
-                    f"Invalid input. Choose a number between 1 and {len(cur_round.matches)}."
+                    f"\nInvalid input. Choose a match number between 1 and {len(cur_round.matches)}."
                 )
             except ValueError:
-                print("Invalid input. Enter a valid integer.")
+                print("\nInvalid input. Enter a valid integer.")
 
-        if _select_winner(key, cur_round, location, picks):
-            for k in list(picks):
-                if (k[0], k[1]) > location:
-                    del picks[k]
-
+        _select_winner(cur_round.matches[key], location, picks)
         print_round_info(cur_stage, cur_round, location, picks)
     return user_input
 
 
 def _select_winner(
-    key: int,
-    cur_round: Round,
+    cur_match: Match,
     location: tuple[int, int],
-    picks: dict[tuple[int, int, int], int],
-) -> bool:
+    picks: dict[MatchKey, Team],
+) -> None:
     prompt = (
-        f"Choose a winner of match {key + 1}: {cur_round.matches[key]} "
-        f"Select 1 for {cur_round.matches[key].teams[0].name}, "
-        f"2 for {cur_round.matches[key].teams[1].name}. >> "
+        f"Choose a winner of the match: {cur_match}\n"
+        f"Select 1 for {cur_match.teams[0].name}, "
+        f"2 for {cur_match.teams[1].name}. >> "
     )
 
     while True:
@@ -146,19 +144,18 @@ def _select_winner(
             if pick in (1, 2):
                 break
             else:
-                print("Invalid input. Choose a number that is either 1 or 2.")
+                print("\nInvalid input. Choose a number that is either 1 or 2.")
         except ValueError:
-            print("Invalid input. Enter a valid integer.")
+            print("\nInvalid input. Enter a valid integer.")
 
-    pick_index = pick - 1
-    winner_changed = picks.get((location[0], location[1], key)) != pick_index
-    picks[location[0], location[1], key] = pick_index
-    return winner_changed
+    picks[(*location, frozenset(cur_match.teams))] = cur_match.teams[
+        pick - 1
+    ]
 
 
 def _build_stages(
     location: tuple[int, int],
-    picks: dict[tuple[int, int, int], int],
+    picks: dict[MatchKey, Team],
     include_last_round: bool,
 ) -> list[Base]:
     cur_stage: Base | None = None
@@ -198,20 +195,18 @@ def _build_stages(
         for round_num in range(rounds_played):
             r = generate_next_round(cur_stage)
             cur_stage.add_round(r)
-            for i, m in enumerate(r.matches):
-                pick = picks.get((stage_num, round_num, i))
-                if pick is not None:
-                    m.winner = m.teams[pick]
+            for m in r.matches:
+                key = (stage_num, round_num, frozenset(m.teams))
+                if key in picks:
+                    m.winner = picks[key]
 
         cur_stages.append(cur_stage)
 
     return cur_stages
 
 
-def build_ongoing_stage(
-    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
-) -> Base:
-    return _build_stages(location, picks, False)[-1]
+def build_ongoing_stage(location: tuple[int, int], picks: dict[MatchKey, Team]) -> Base:
+    return _build_stages(location, picks, include_last_round=False)[-1]
 
 
 def build_ongoing_round(cur_stage: Base) -> Round:
@@ -221,9 +216,9 @@ def build_ongoing_round(cur_stage: Base) -> Round:
 
 
 def build_partial_tournament(
-    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+    location: tuple[int, int], picks: dict[MatchKey, Team]
 ) -> list[Base]:
-    return _build_stages(location, picks, True)
+    return _build_stages(location, picks, include_last_round=True)
 
 
 def next_location(location: tuple[int, int]) -> tuple[int, int]:
@@ -236,7 +231,9 @@ def next_location(location: tuple[int, int]) -> tuple[int, int]:
 
 def prev_location(location: tuple[int, int]) -> tuple[int, int]:
     if location == (0, 0):
-        print("Stage 1, Round 1 is the first round in the tournament.")
+        print(
+            "\nYou cannot move back. Stage 1, Round 1 is the first round in the tournament."
+        )
     elif location[1] == 0:
         location = (location[0] - 1, MAX_ROUNDS_DICT[location[0] - 1] - 1)
     else:
@@ -245,7 +242,7 @@ def prev_location(location: tuple[int, int]) -> tuple[int, int]:
 
 
 def champion_announcement(
-    location: tuple[int, int], picks: dict[tuple[int, int, int], int]
+    location: tuple[int, int], picks: dict[MatchKey, Team]
 ) -> str:
     major_winner = (
         build_partial_tournament(location, picks)[-1].rounds[-1].matches[0].winner
@@ -263,14 +260,16 @@ def champion_announcement(
         .lower()
     )
     while user_input not in ("back", "quit"):
-        user_input = input("Invalid input. Enter 'back' or 'quit'. >> ").strip().lower()
+        user_input = (
+            input("\nInvalid input. Enter 'back' or 'quit'. >> ").strip().lower()
+        )
 
     return user_input
 
 
 def run_cli() -> None:
     location: tuple[int, int] = (0, 0)
-    picks: dict[tuple[int, int, int], int] = {}
+    picks: dict[MatchKey, Team] = {}
 
     while True:
         if location == CHAMPION_LOCATION:

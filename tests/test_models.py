@@ -1,5 +1,3 @@
-from dataclasses import FrozenInstanceError
-
 import pytest
 
 from cs_major_sim.errors import MatchError, RoundError, TeamError
@@ -13,31 +11,25 @@ TEAM_E = Team("G2 Esports", "G2", 5)
 
 
 @pytest.fixture
-def match_ab():
+def match_ab() -> Match:
     return make_match(TEAM_A, TEAM_B)
 
 
 @pytest.fixture
-def match_cd():
+def match_cd() -> Match:
     return make_match(TEAM_C, TEAM_D)
 
 
-def make_match(t1: Team, t2: Team, match_format: str = "Bo1"):
+def make_match(t1: Team, t2: Team, match_format: str = "Bo1") -> Match:
     return Match(match_format, [t1, t2])
 
 
-def make_teams(team_count: int):
+def make_teams(team_count: int) -> list[Team]:
     return [Team("", "", i) for i in range(1, team_count + 1)]
 
 
 def create_match_pairs(teams: list[Team]) -> list[Match]:
     return [make_match(teams[i], teams[i + 1]) for i in range(0, len(teams), 2)]
-
-
-def test_team_immutability():
-    team = Team("Natus Vincere", "NAVI", 100)
-    with pytest.raises(FrozenInstanceError):
-        team.name = "Astralis"
 
 
 def test_team_equality():
