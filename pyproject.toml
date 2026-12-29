@@ -7,7 +7,10 @@ authors = [
     { name = "vitalik", email = "vitalikpidburtnyi24@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.3.11",
+    "python-dotenv>=1.2.5",
+]
 
 [project.scripts]
 cs-major-sim = "cs_major_sim.cli:run_cli"
